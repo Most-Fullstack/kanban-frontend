@@ -82,18 +82,26 @@ describe('useTasksStore — move rollback on error', () => {
     expect(store.itemErrors['1']).toBe('move failed')
   })
 
-  it('updates the task in place when moveTask resolves', async () => {
+  it('updates the task in place when moveTask resolves (backend returns 204, optimistic state stands)', async () => {
     const a = task({ id: 1, status: 'todo', position: 0 })
     vi.mocked(tasksApi.listTasks).mockResolvedValue([a])
     const store = useTasksStore()
     await store.fetch(100)
 
-    const moved = task({ id: 1, status: 'doing', position: 0 })
-    vi.mocked(tasksApi.moveTask).mockResolvedValue(moved)
+    // Real backend returns 204 No Content for /tasks/:id/move; mock matches reality.
+    vi.mocked(tasksApi.moveTask).mockResolvedValue(undefined)
 
     await store.move(1, 'doing', 0)
 
-    expect(store.tasks.find((t) => t.id === 1)!.status).toBe('doing')
+    const moved = store.tasks.find((t) => t.id === 1)
+    // Regression guard for the "moving a task requires refresh" bug:
+    // when the API resolves with no body, the moved row MUST still be a valid Task,
+    // not undefined / null / a partial. Optimistic state carries the result through.
+    expect(moved).toBeDefined()
+    expect(moved!.status).toBe('doing')
+    expect(moved!.position).toBe(0)
+    expect(moved!.projectId).toBe(100)
+    expect(moved!.title).toBe('A task')
     expect(store.itemErrors['1']).toBeUndefined()
   })
 })

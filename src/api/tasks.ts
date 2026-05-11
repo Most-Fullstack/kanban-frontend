@@ -40,12 +40,10 @@ export async function moveTask(
   taskID: number,
   toStatus: Status,
   toIndex: number,
-): Promise<Task> {
-  const { data } = await http.post<Task>(
-    `/projects/${projectID}/tasks/${taskID}/move`,
-    { toStatus, toIndex },
-  )
-  return data
+): Promise<void> {
+  // Backend returns 204 No Content on success — the store's optimistic state
+  // is already server-equivalent (same MoveTask algorithm both sides).
+  await http.post(`/projects/${projectID}/tasks/${taskID}/move`, { toStatus, toIndex })
 }
 
 export async function reorderColumn(

@@ -189,8 +189,8 @@ export const useTasksStore = defineStore('tasks', () => {
     tasks.value = next
 
     try {
-      const updated = await tasksApi.moveTask(projectID, target.id, toStatus, toIndex)
-      tasks.value = tasks.value.map((t) => (t.id === id ? updated : t))
+      await tasksApi.moveTask(projectID, target.id, toStatus, toIndex)
+      // Backend returns 204; optimistic state is server-equivalent, so no reconciliation.
     } catch (e) {
       tasks.value = previous.map((t) =>
         t.id === id ? { ...t, status: fromStatus, position: fromPosition } : t,
